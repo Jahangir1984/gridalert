@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-<html lang="it">
-<head>
+<html lang="it" data-google-analytics-opt-out=""><head>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="GridAlert O&M">
+<meta name="apple-mobile-web-app-title" content="GridAlert O&amp;M">
 <meta name="theme-color" content="#0f172a">
-<title>GridAlert O&M - Segnalazione Turbinisti & FV</title>
+<title>GridAlert O&amp;M - Segnalazione Turbinisti &amp; FV</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 <style>
   :root {
@@ -94,23 +93,23 @@
   .gate-err { color: #fca5a5; font-size: 12px; font-weight: 700; display: none; margin: 0; }
 </style>
 </head>
-<body>
+<body data-new-gr-c-s-check-loaded="14.1353.0" data-gr-ext-installed="">
 
-<div id="accessGateOverlay">
+<div id="accessGateOverlay" style="display: flex;">
   <div class="gate-card">
     <div style="font-size:36px; line-height:1;">🛡️</div>
     <h2>Accesso Riservato O&amp;M</h2>
     <p>Inserisci Username e Password assegnati dall'amministratore.</p>
     <form id="gateLoginForm" action="#" method="post" onsubmit="return handleGateSubmit(event)" style="display:flex; flex-direction:column; gap:12px;">
-      <input type="text" id="gateUserInput" name="username" placeholder="Username (es. jahangir)" autocomplete="username" autocapitalize="none" required>
-      <input type="password" id="gatePassInput" name="password" placeholder="Password" autocomplete="current-password" required>
+      <input type="text" id="gateUserInput" name="username" placeholder="Username (es. jahangir)" autocomplete="username" autocapitalize="none" required="" value="">
+      <input type="password" id="gatePassInput" name="password" placeholder="Password" autocomplete="current-password" required="" value="">
       <label style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; color:var(--muted); text-transform:none; cursor:pointer; margin:2px 0;">
-        <input type="checkbox" id="gateRememberChk" checked style="width:16px; height:16px; margin:0;">
+        <input type="checkbox" id="gateRememberChk" checked="" style="width:16px; height:16px; margin:0;">
         Rimani connesso su questo dispositivo
       </label>
       <button type="submit" class="btn-action btn-ios">Accedi all'Applicazione</button>
     </form>
-    <p id="gateErrMsg" class="gate-err">❌ Username non autorizzato o password errata.</p>
+    <p id="gateErrMsg" class="gate-err" style="display: none;">❌ Username non autorizzato o password errata.</p>
   </div>
 </div>
 
@@ -118,7 +117,7 @@
   <header>
     <div class="brand">
       <h1>GridAlert O&amp;M Service</h1>
-      <span id="headerSub">Segnalazione Turbinisti &amp; FV</span>
+      <span id="headerSub">Nessun impianto caricato</span>
     </div>
     <div class="header-actions">
       <span id="roleBadge" class="badge-role">Operatore</span>
@@ -167,7 +166,7 @@
       <a id="linkGmailIOS" href="#" target="_top" class="btn-action btn-ios" onclick="return handleSendClick(event, 'ios')">
         🚀 Apri App Gmail (iPhone / iPad)
       </a>
-      <button type="button" id="btnNativeShare" class="btn-action btn-share" onclick="handleSendClick(event, 'share')" style="display:none;">
+      <button type="button" id="btnNativeShare" class="btn-action btn-share" onclick="handleSendClick(event, 'share')" style="display: flex;">
         📤 Condividi / Invia con App Mail (iOS)
       </button>
       <a id="linkGmailWeb" href="#" target="_blank" rel="noopener noreferrer" class="btn-action btn-web" onclick="return handleSendClick(event, 'web')">
@@ -188,19 +187,19 @@
 
     <div class="form-group">
       <label>Destinatari O&amp;M (Sola Lettura)</label>
-      <input type="text" id="previewTo" readonly>
+      <input type="text" id="previewTo" readonly="">
     </div>
     <div class="form-group">
       <label>Oggetto Email</label>
-      <input type="text" id="previewSubject" readonly style="color:var(--accent); font-weight:700;">
+      <input type="text" id="previewSubject" readonly="" style="color:var(--accent); font-weight:700;">
     </div>
     <div class="form-group">
       <label>Corpo del Messaggio</label>
-      <textarea id="previewBody" rows="11" readonly style="font-family:monospace; font-size:13px;"></textarea>
+      <textarea id="previewBody" rows="11" readonly="" style="font-family:monospace; font-size:13px;"></textarea>
     </div>
   </main>
 
-  <section id="masterPanel" class="master-panel">
+  <section id="masterPanel" class="master-panel" style="display: none;">
     <div class="master-header">
       <h2>⚙️ Configurazione Master O&amp;M</h2>
       <button type="button" class="btn-lock" onclick="lockMaster()">🔒 Blocca</button>
@@ -273,7 +272,7 @@
   </section>
 </div>
 
-<div id="pinModal" class="modal-backdrop">
+<div id="pinModal" class="modal-backdrop" style="display: none;">
   <div class="modal-card">
     <h3>🔐 Accesso Master</h3>
     <p style="margin:0; font-size:13px; color:var(--muted);">Inserisci il PIN amministratore (Default: 1234).</p>
@@ -349,11 +348,11 @@
   </div>
 </div>
 
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" style="display: none;">PIN aggiornato</div>
 
 <script>
 /*__TEAM_EMBED_START__*/
-const EMBEDDED_TEAM_CONFIG = null;
+const EMBEDDED_TEAM_CONFIG = {"authUser":"","regions":[],"allowedRegions":[],"plants":{},"usersDb":{"jahangir":"7bd96f2e35f12b1cb3b6fcf863b8ea1fcf7e86724ed7e2e9503c252602ea3c50"},"pinHash":"802e03bf48898b84a3c55bc1269b5f40ced6477f8bb6e64a7341f78c97d524e4","lockedMode":false,"updatedAt":1796647473448,"exportedAt":1796647582922};
 /*__TEAM_EMBED_END__*/
 
 // FILE VERGINE: Zero impianti e zero contatti hardcodati
@@ -1452,5 +1451,5 @@ function showToast(msg) {
   window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3000);
 }
 </script>
-</body>
-</html>
+
+</body><grammarly-desktop-integration data-grammarly-shadow-root="true" style="visibility: visible !important;"></grammarly-desktop-integration></html>
