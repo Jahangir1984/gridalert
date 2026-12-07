@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it" data-google-analytics-opt-out=""><head>
+<html lang="it"><head>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -107,7 +107,7 @@
   .gate-err { color: #fca5a5; font-size: 12px; font-weight: 700; display: none; margin: 0; }
 </style>
 </head>
-<body data-new-gr-c-s-check-loaded="14.1353.0" data-gr-ext-installed="">
+<body>
 
 <div id="accessGateOverlay" style="display: flex;">
   <div class="gate-card">
@@ -389,7 +389,7 @@
 
 <script>
 /*__TEAM_EMBED_START__*/
-const EMBEDDED_TEAM_CONFIG = {"authUser":"","brpYear":"2026","regions":[],"allowedRegions":[],"portfolio":{},"usersDb":{"jahangir":"7bd96f2e35f12b1cb3b6fcf863b8ea1fcf7e86724ed7e2e9503c252602ea3c50"},"pinHash":"802e03bf48898b84a3c55bc1269b5f40ced6477f8bb6e64a7341f78c97d524e4","lockedMode":false,"updatedAt":1796647468538,"exportedAt":1796647618889};
+const EMBEDDED_TEAM_CONFIG = {"authUser":"","brpYear":"2026","regions":[],"allowedRegions":[],"portfolio":{},"usersDb":{"jahangir":"7bd96f2e35f12b1cb3b6fcf863b8ea1fcf7e86724ed7e2e9503c252602ea3c50"},"pinHash":"802e03bf48898b84a3c55bc1269b5f40ced6477f8bb6e64a7341f78c97d524e4","lockedMode":false,"updatedAt":1796652651916,"exportedAt":1796652654741};
 /*__TEAM_EMBED_END__*/
 
 // FILE VERGINE: Zero impianti e zero contatti hardcodati
@@ -544,7 +544,23 @@ window.addEventListener("DOMContentLoaded", async () => {
   const urlParams = new URLSearchParams(window.location.search);
   const cfgParam = urlParams.get("cfg");
 
-  if (EMBEDDED_TEAM_CONFIG) {
+  let cfgLoaded = false;
+  if (cfgParam) {
+    try {
+      let norm = cfgParam.trim().replace(/ /g, "+").replace(/-/g, "+").replace(/_/g, "/");
+      while (norm.length % 4 !== 0) norm += "=";
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(norm))));
+      decoded.lockedMode = true;
+      appConfig = Object.assign({}, appConfig, decoded);
+      syncRegionsList();
+      ensureUsersDb();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (e) {}
+      hideMasterInterface();
+      cfgLoaded = true;
+    } catch (e) {}
+  }
+
+  if (!cfgLoaded && EMBEDDED_TEAM_CONFIG) {
     if (EMBEDDED_TEAM_CONFIG.lockedMode === false) {
       let savedLocal = null;
       try {
@@ -569,22 +585,11 @@ window.addEventListener("DOMContentLoaded", async () => {
       ensureUsersDb();
       hideMasterInterface();
     }
-  } else if (cfgParam) {
-    try {
-      const decoded = JSON.parse(decodeURIComponent(escape(atob(cfgParam))));
-      decoded.lockedMode = true;
-      appConfig = Object.assign({}, appConfig, decoded);
-      syncRegionsList();
-      ensureUsersDb();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig));
-      hideMasterInterface();
-    } catch (e) {}
-  } else {
+  } else if (!cfgLoaded) {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        appConfig = Object.assign({}, appConfig, parsed);
+        appConfig = Object.assign({}, appConfig, JSON.parse(saved));
         syncRegionsList();
         ensureUsersDb();
         if (appConfig.lockedMode) hideMasterInterface();
@@ -1651,7 +1656,7 @@ function downloadTeamHtmlFile() {
 function copyConfiguredLink() {
   const payload = buildFilteredTeamPayload();
   if (!payload) return;
-  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const finalUrl = window.location.href.split("?")[0] + "?cfg=" + b64;
   navigator.clipboard.writeText(finalUrl).then(() => showToast("Link team copiato per: " + payload.regions.join(", ") + " (Master nascosto)"));
 }
@@ -1701,4 +1706,4 @@ function showToast(msg) {
 }
 </script>
 
-</body><grammarly-desktop-integration data-grammarly-shadow-root="true" style="visibility: visible !important;"></grammarly-desktop-integration></html>
+</body></html>
