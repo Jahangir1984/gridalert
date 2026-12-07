@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GridAlert Trader">
+<meta name="theme-color" content="#0f172a">
+<title>GridAlert Field - Outage Reporter (Trader / BRP)</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
+    --accent: #f97316; --border: #334155; --success: #22c55e; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: #020617; color: var(--text); display: flex; justify-content: center; margin: 0; padding: 12px; min-height: 100vh; }
+  .app-shell { width: 100%; max-width: 520px; background: var(--bg); border-radius: 24px; border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; }
+  header { background: var(--card); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+  .brand h1 { font-size: 18px; margin: 0; font-weight: 800; color: var(--accent); }
+  .brand span { font-size: 11px; color: var(--muted); }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  .badge-role { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: rgba(34, 197, 94, 0.15); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.3); }
+  .badge-role.master { background: rgba(249, 115, 22, 0.15); color: var(--accent); border-color: rgba(249, 115, 22, 0.4); }
+  .btn-lock { background: #334155; color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  main { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  select, input, textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 15px; transition: border-color 0.2s, box-shadow 0.2s; }
+  input[readonly], textarea[readonly] { background: #0b1120; color: #cbd5e1; border-color: #1e293b; }
+  
+  .field-error { border-color: var(--danger) !important; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25) !important; }
+  .units-error-box { border: 1px solid var(--danger); border-radius: 14px; padding: 8px; background: rgba(239, 68, 68, 0.08); }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .greeting-pill { display: flex; align-items: center; justify-content: center; height: 45px; border-radius: 12px; font-size: 14px; font-weight: 700; background: rgba(249, 115, 22, 0.15); color: var(--accent); border: 1px solid rgba(249, 115, 22, 0.3); }
+  
+  .units-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .units-toolbar-btns { display: flex; gap: 6px; }
+  .btn-stop-all { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); padding: 5px 10px; font-size: 11px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+  .btn-stop-all.all-active { background: var(--danger); color: white; border-color: #f87171; }
+
+  .sottocampo-group { background: rgba(15, 23, 42, 0.85); border: 1px solid #475569; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .sottocampo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .sottocampo-title { font-size: 13px; font-weight: 800; color: var(--accent); letter-spacing: 0.3px; }
+  .btn-sc-toggle { background: #334155; color: var(--text); border: 1px solid #475569; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-sc-toggle.sc-stopped { background: var(--danger); border-color: #f87171; color: white; }
+
+  .cabina-group { background: rgba(30, 41, 59, 0.65); border: 1px solid var(--border); border-radius: 10px; padding: 8px; margin-bottom: 6px; }
+  .cabina-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .cabina-title { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .btn-cabina-toggle { background: #1e293b; color: #cbd5e1; border: 1px solid var(--border); padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; }
+  
+  .unit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .unit-grid.fv-grid { grid-template-columns: repeat(3, 1fr); }
+  .unit-btn { padding: 10px 4px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+  .unit-btn.stopped { background: var(--danger); border-color: #f87171; color: white; }
+  
+  .kpi-bar { background: rgba(249,115,22,0.12); border: 1px solid var(--accent); padding: 14px 16px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .kpi-bar strong { font-size: 22px; color: var(--accent); font-weight: 800; }
+  .send-box { background: var(--card); padding: 16px; border-radius: 16px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+  .btn-action { border: none; padding: 14px; font-size: 14px; font-weight: 700; border-radius: 12px; cursor: pointer; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; color: white; }
+  .btn-ios { background: #ea580c; }
+  .btn-share { background: #16a34a; }
+  .btn-web { background: #2563eb; }
+  .btn-outlook { background: #0284c7; }
+  .btn-copy { background: #475569; }
+  .btn-danger { background: #dc2626; }
+  .mini-pills { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .pill-btn { background: #0f172a; color: var(--muted); border: 1px solid var(--border); padding: 8px 4px; font-size: 11px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+  
+  .master-panel { background: #090d16; border-top: 2px solid var(--accent); padding: 18px; display: none; flex-direction: column; gap: 16px; }
+  .master-header { display: flex; justify-content: space-between; align-items: center; }
+  .master-header h2 { font-size: 16px; margin: 0; color: var(--accent); }
+  .master-card { background: #111827; border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .master-card h3 { margin: 0; font-size: 13px; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  
+  .region-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .region-chip { display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; }
+  .region-chip input { width: 16px; height: 16px; margin: 0; }
+  .btn-del-reg { background: #dc2626; color: white; border: none; border-radius: 6px; padding: 2px 6px; font-size: 10px; font-weight: 800; cursor: pointer; margin-left: 4px; }
+
+  .plant-list-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .plant-list-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .plant-list-info { display: flex; flex-direction: column; gap: 2px; }
+  .plant-list-info strong { font-size: 13px; color: var(--accent); }
+  .plant-list-info span { font-size: 11px; color: var(--muted); }
+  .plant-list-btns { display: flex; gap: 6px; }
+  .btn-xs { padding: 6px 10px; font-size: 11px; font-weight: 700; border-radius: 8px; border: none; cursor: pointer; color: white; }
+
+  .user-row-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-size: 13px; gap: 6px; }
+  .user-row-item code { font-size: 10px; color: var(--muted); }
+
+  .subfield-editor-row { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .subfield-editor-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.88); display: none; align-items: center; justify-content: center; z-index: 999; padding: 20px; }
+  .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; width: 100%; max-width: 410px; display: flex; flex-direction: column; gap: 14px; max-height: 90vh; overflow-y: auto; }
+  .alert-list { margin: 0; padding-left: 18px; color: #fca5a5; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--success); color: #020617; padding: 12px 22px; border-radius: 30px; font-weight: 800; font-size: 13px; display: none; z-index: 1000; text-align: center; }
+
+  #accessGateOverlay { position: fixed; inset: 0; z-index: 99999; background: #020617; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .gate-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 28px 24px; width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 25px 50px rgba(0,0,0,0.75); text-align: center; }
+  .gate-card h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--accent); }
+  .gate-card p { margin: 0; font-size: 13px; color: var(--muted); }
+  .gate-err { color: #fca5a5; font-size: 12px; font-weight: 700; display: none; margin: 0; }
+</style>
+</head>
+<body>
+
+<div id="accessGateOverlay">
+  <div class="gate-card">
+    <div style="font-size:36px; line-height:1;">🛡️</div>
+    <h2>Accesso Riservato Trader / BRP</h2>
+    <p>Inserisci Username e Password assegnati dall'amministratore.</p>
+    <form id="gateLoginForm" action="#" method="post" onsubmit="return handleGateSubmit(event)" style="display:flex; flex-direction:column; gap:12px;">
+      <input type="text" id="gateUserInput" name="username" placeholder="Username (es. jahangir)" autocomplete="username" autocapitalize="none" required>
+      <input type="password" id="gatePassInput" name="password" placeholder="Password" autocomplete="current-password" required>
+      <label style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; color:var(--muted); text-transform:none; cursor:pointer; margin:2px 0;">
+        <input type="checkbox" id="gateRememberChk" checked style="width:16px; height:16px; margin:0;">
+        Rimani connesso su questo dispositivo
+      </label>
+      <button type="submit" class="btn-action btn-ios">Accedi all'Applicazione</button>
+    </form>
+    <p id="gateErrMsg" class="gate-err">❌ Username non autorizzato o password errata.</p>
+  </div>
+</div>
+
+<div class="app-shell">
+  <header>
+    <div class="brand">
+      <h1>GridAlert Field</h1>
+      <span id="activeRegionSubtitle">Comunicazioni Trader / BRP</span>
+    </div>
+    <div class="header-actions">
+      <span id="roleBadge" class="badge-role">Operatore</span>
+      <button type="button" id="btnLogout" class="btn-lock" onclick="logoutAppAccess()" title="Cambia utente">🚪 Esci</button>
+      <button type="button" id="btnToggleMaster" class="btn-lock" onclick="openPinModal()">🔐 Master</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="form-group">
+      <label for="plantSelect">1. Seleziona Impianto *</label>
+      <select id="plantSelect" onchange="onPlantChange()"></select>
+    </div>
+
+    <div class="form-group">
+      <label for="eventType">2. Tipologia Comunicazione *</label>
+      <select id="eventType" onchange="updateAll()">
+        <option value="">-- Seleziona tipologia evento --</option>
+        <option value="INDISPONIBILITÀ">🚨 Nuova Indisponibilità</option>
+        <option value="RIPRISTINO">🟢 Aggiornamento / Ripristino</option>
+      </select>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label for="eventTime">3. Orario Evento *</label>
+        <input type="time" id="eventTime" onchange="updateAll()">
+      </div>
+      <div class="form-group">
+        <label>Saluto / BRP Attivo</label>
+        <div id="greetingPill" class="greeting-pill">Buongiorno</div>
+      </div>
+    </div>
+
+    <div class="form-group" id="unitsSection">
+      <div class="units-toolbar">
+        <label style="margin:0;">4. Unità Ferme *</label>
+        <div class="units-toolbar-btns">
+          <button type="button" id="btnToggleAllPlant" class="btn-stop-all" onclick="toggleEntirePlant()" style="display:none;">⚠️ Ferma Tutto Impianto</button>
+          <button type="button" class="pill-btn" style="padding:5px 10px;" onclick="resetUnits()">Azzera</button>
+        </div>
+      </div>
+      <div id="unitsContainer"></div>
+    </div>
+
+    <div class="kpi-bar">
+      <span>Disponibilità Impianto:</span>
+      <strong id="availDisplay">100,00%</strong>
+    </div>
+
+    <div class="form-group" id="restorationGroup">
+      <label for="estRestoration">5. Previsione Ripristino *</label>
+      <input type="text" id="estRestoration" value="al momento non definito" oninput="updateAll()">
+    </div>
+
+    <div class="form-group">
+      <label for="notes">Note Tecniche (Opzionale)</label>
+      <textarea id="notes" rows="2" placeholder="Es. Intervento manutenzione in corso..." oninput="updateAll()"></textarea>
+    </div>
+
+    <div class="send-box">
+      <label style="text-align:center;">Invio Diretto Email a Trader / BRP</label>
+      <a id="linkGmailIOS" href="#" target="_top" class="btn-action btn-ios" onclick="return handleSendClick(event, 'ios')">
+        🚀 Apri App Gmail (iPhone / iPad)
+      </a>
+      <button type="button" id="btnNativeShare" class="btn-action btn-share" onclick="handleSendClick(event, 'share')" style="display:none;">
+        📤 Condividi / Invia con App Mail (iOS)
+      </button>
+      <a id="linkGmailWeb" href="#" target="_blank" rel="noopener noreferrer" class="btn-action btn-web" onclick="return handleSendClick(event, 'web')">
+        ✉️ Apri in Gmail (Web / Android)
+      </a>
+      <a id="linkMailto" href="#" target="_top" class="btn-action btn-outlook" onclick="return handleSendClick(event, 'mailto')">
+        💻 Apri in Outlook / Mail
+      </a>
+      <button type="button" class="btn-action btn-copy" onclick="handleSendClick(event, 'copy')">
+        📋 Copia Oggetto e Testo
+      </button>
+      <div class="mini-pills">
+        <button type="button" class="pill-btn" onclick="copyField('previewTo', 'Destinatari copiati')">Copia A / CC</button>
+        <button type="button" class="pill-btn" onclick="copyField('previewSubject', 'Oggetto copiato')">Copia Oggetto</button>
+        <button type="button" class="pill-btn" onclick="copyField('previewBody', 'Testo copiato')">Copia Testo</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Destinatari BRP Configurati (Sola Lettura)</label>
+      <input type="text" id="previewTo" readonly>
+    </div>
+    <div class="form-group">
+      <label>Oggetto Email</label>
+      <input type="text" id="previewSubject" readonly style="color:var(--accent); font-weight:700;">
+    </div>
+    <div class="form-group">
+      <label>Corpo del Messaggio</label>
+      <textarea id="previewBody" rows="9" readonly style="font-family:monospace; font-size:13px;"></textarea>
+    </div>
+  </main>
+
+  <section id="masterPanel" class="master-panel">
+    <div class="master-header">
+      <h2>⚙️ Configurazione Master Trader</h2>
+      <button type="button" class="btn-lock" onclick="lockMaster()">🔒 Blocca</button>
+    </div>
+
+    <div class="master-card">
+      <h3>1. Carica Impianti &amp; Rubrica Trader / BRP (Excel / CSV)</h3>
+      <p style="margin:0; font-size:12px; color:var(--muted);">Puoi caricare separatamente <code>GridAlert_Solo_Impianti.xlsx</code> e <code>Rubrica_Trader_BRP_Contatti.xlsx</code> (o <code>GridAlert_Solo_Contatti.xlsx</code>) in qualsiasi ordine, poi scegliere l'anno BRP (2026 o 2027). Supporta <code>AZIONE</code> (ATTIVO / ELIMINA).</p>
+      <div class="row-2">
+        <select id="brpYearSelect" onchange="applyBrpYear()">
+          <option value="2026">Anno BRP Attivo: 2026</option>
+          <option value="2027">Anno BRP Attivo: 2027</option>
+        </select>
+        <button type="button" class="btn-action btn-share" style="padding:10px;" onclick="document.getElementById('excelFileInput').click()">📥 Carica Excel/CSV</button>
+      </div>
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelImport(event)">
+      <div class="row-2">
+        <button type="button" class="btn-action btn-web" style="padding:10px;" onclick="loadTestEmails()">🧪 Carica Email Test</button>
+        <button type="button" class="btn-action btn-danger" style="padding:10px;" onclick="clearAllContacts()">🗑️ Svuota Contatti</button>
+      </div>
+      <button type="button" class="btn-action btn-danger" style="padding:10px; background:#991b1b;" onclick="clearAllPlants()">🗑️ Svuota Tutti gli Impianti (Reset Memoria)</button>
+    </div>
+
+    <div class="master-card">
+      <h3>2. Regioni &amp; Distribuzione ai Tecnici (Pronto all'Uso)</h3>
+      <p style="margin:0; font-size:12px; color:var(--muted);">Spunta le regioni da includere. Puoi scaricare un <b>File HTML già compilato</b> da mandare ai tecnici (non dovranno caricare nulla e il tasto Master sarà rimosso) oppure copiare il link web.</p>
+      <div id="regionsFilterContainer" class="region-chips"></div>
+      <div class="row-2">
+        <input type="text" id="newRegionName" placeholder="Nuova regione (es. SARDEGNA)">
+        <button type="button" class="btn-action btn-copy" style="padding:10px;" onclick="addNewRegion()">+ Aggiungi Regione</button>
+      </div>
+      <button type="button" class="btn-action btn-web" onclick="downloadMasterHtmlFile()">💾 Scarica File HTML Master (Per Me)</button>
+      <button type="button" class="btn-action btn-share" onclick="downloadTeamHtmlFile()">📦 Scarica File HTML Team (Pronto all'Uso)</button>
+      <button type="button" class="btn-action btn-ios" onclick="copyConfiguredLink()">🔗 Oppure Copia Link Web (?cfg=) per Team</button>
+    </div>
+
+    <div class="master-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h3 style="border:none; padding:0;">3. Portafoglio Impianti (<span id="plantCountBadge">0</span>)</h3>
+        <button type="button" class="btn-xs" style="background:var(--accent);" onclick="openPlantEditor(null)">+ Nuovo Impianto</button>
+      </div>
+      <div id="plantsManagerList" style="display:flex; flex-direction:column; gap:10px; max-height:440px; overflow-y:auto;"></div>
+    </div>
+
+    <div class="master-card">
+      <h3>4. Utenti Autorizzati, Sicurezza &amp; Backup</h3>
+
+      <div class="form-group">
+        <label>👥 Gestione Utenti &amp; Password (SHA-256)</label>
+        <p style="margin:0; font-size:11px; color:var(--muted);">Aggiungi nuovi utenti, modifica la password di un utente esistente o revoca l'accesso.</p>
+        <div class="row-2">
+          <input type="text" id="newAuthUser" placeholder="Username (es. marco)" autocapitalize="none">
+          <input type="password" id="newAuthPass" placeholder="Nuova Password">
+        </div>
+        <button type="button" class="btn-action btn-share" style="padding:10px;" onclick="addAuthorizedUser()">+ Aggiungi / Aggiorna Password Utente</button>
+        <div id="authorizedUsersList" style="display:flex; flex-direction:column; gap:6px; margin-top:4px;"></div>
+      </div>
+
+      <div class="form-group">
+        <label>Account Google Aziendale (authuser)</label>
+        <input type="email" id="cfgAuthUser" placeholder="utente@azienda.it" oninput="saveMasterState()">
+      </div>
+      <div class="form-group">
+        <label>Cambia PIN Sicurezza Master</label>
+        <div class="row-2">
+          <input type="password" id="newPinInput" placeholder="Nuovo PIN (min 4 cifre)" inputmode="numeric">
+          <button type="button" class="btn-action btn-web" style="padding:10px;" onclick="updateMasterPin()">Salva PIN</button>
+        </div>
+      </div>
+      <div class="row-2">
+        <button type="button" class="btn-action btn-copy" style="padding:10px;" onclick="exportBackupJson()">💾 Esporta Backup</button>
+        <button type="button" class="btn-action btn-outlook" style="padding:10px;" onclick="document.getElementById('importBackupFile').click()">📂 Importa Backup</button>
+      </div>
+      <input type="file" id="importBackupFile" accept=".json" style="display:none;" onchange="handleImportBackup(event)">
+    </div>
+  </section>
+</div>
+
+<div id="pinModal" class="modal-backdrop">
+  <div class="modal-card">
+    <h3>🔐 Accesso Master</h3>
+    <p style="margin:0; font-size:13px; color:var(--muted);">Inserisci il PIN amministratore (Default: 1234).</p>
+    <input type="password" id="pinField" placeholder="••••" inputmode="numeric" maxlength="8">
+    <div class="row-2">
+      <button type="button" class="btn-action btn-copy" style="padding:12px;" onclick="closePinModal()">Annulla</button>
+      <button type="button" class="btn-action btn-ios" style="padding:12px;" onclick="verifyPin()">Sblocca</button>
+    </div>
+  </div>
+</div>
+
+<div id="plantEditorModal" class="modal-backdrop">
+  <div class="modal-card" style="max-width:440px;">
+    <h3 id="plantEditorTitle" style="color:var(--accent); margin:0;">➕ Nuovo Impianto</h3>
+    <input type="hidden" id="editPlantOriginalName">
+    
+    <div class="form-group">
+      <label>Nome Impianto *</label>
+      <input type="text" id="editPlantName" placeholder="Es. PARCO EOLICO / FV / BESS ...">
+    </div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Codice UP (Opzionale)</label>
+        <input type="text" id="editPlantCode" placeholder="Es. UP_...">
+      </div>
+      <div class="form-group">
+        <label>Società / Gruppo</label>
+        <input type="text" id="editPlantGroup" placeholder="Es. BS Wind / Tozzi Green">
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="form-group">
+        <label>Regione *</label>
+        <select id="editPlantRegion"></select>
+      </div>
+      <div class="form-group">
+        <label>Fonte / Tecnologia *</label>
+        <select id="editPlantType" onchange="toggleCustomTypeInput()">
+          <option value="Eolico">Eolico (WTG)</option>
+          <option value="FV">Fotovoltaico (FV - Cabine)</option>
+          <option value="BESS">BESS / Accumulo</option>
+          <option value="Idroelettrico">Idroelettrico</option>
+          <option value="Biometano">Biometano</option>
+          <option value="Biomasse">Biomasse / Biogas</option>
+          <option value="Altro">Altra Fonte (scrivi sotto)</option>
+        </select>
+        <input type="text" id="editPlantCustomType" placeholder="Scrivi nome fonte..." style="display:none; margin-top:6px;">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <label>Sottocampi / Linee e Unità *</label>
+        <button type="button" class="btn-xs" style="background:#2563eb;" onclick="addSubfieldEditorRow('', '')">+ Aggiungi Sottocampo</button>
+      </div>
+      <p style="margin:0; font-size:11px; color:var(--muted);">Inserisci le unità separate da virgola (es. <code>WTG 1, WTG 2, WTG 3</code> oppure <code>C1-A, C1-B, C2-A, C2-B</code>).</p>
+      <div id="subfieldsEditorContainer" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
+    </div>
+
+    <div class="row-2" style="margin-top:6px;">
+      <button type="button" class="btn-action btn-copy" style="padding:12px;" onclick="closePlantEditor()">Annulla</button>
+      <button type="button" class="btn-action btn-share" style="padding:12px;" onclick="savePlantFromEditor()">Salva Impianto</button>
+    </div>
+  </div>
+</div>
+
+<div id="validationModal" class="modal-backdrop">
+  <div class="modal-card" style="border-color: var(--danger);">
+    <h3 style="color: var(--danger);">⚠️ Dati Incompleti</h3>
+    <p style="margin:0; font-size:13px; color:var(--text);">Prima di procedere con l'invio, completa i seguenti campi obbligatori:</p>
+    <ul id="validationList" class="alert-list"></ul>
+    <button type="button" class="btn-action btn-ios" style="padding:12px; margin-top:4px;" onclick="closeValidationModal()">Ho capito, correggo</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/*__TEAM_EMBED_START__*/
+const EMBEDDED_TEAM_CONFIG = null;
+/*__TEAM_EMBED_END__*/
+
+// FILE VERGINE: Zero impianti e zero contatti hardcodati
+const DEFAULT_PORTFOLIO = {};
+
+// Utente amministratore predefinito: jahangir / Admin2026! (SHA-256)
+const DEFAULT_USERS_DB = {
+  "jahangir": "c0b63e70a4a3f1a6b731100b913f7d82807a4950f491a77463e6592478c62f8b"
+};
+
+function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+
+let appConfig = {
+  authUser: "",
+  brpYear: "2026",
+  regions: [],
+  allowedRegions: [],
+  portfolio: cloneObj(DEFAULT_PORTFOLIO),
+  usersDb: cloneObj(DEFAULT_USERS_DB),
+  pinHash: "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+  lockedMode: false
+};
+
+const STORAGE_KEY = "gridalert_trader_vergine_v11";
+const GATE_SESSION_KEY = "gridalert_trader_gate_verified_v11";
+let stoppedUnits = new Set();
+let isMasterUnlocked = false;
+let lastExcelRows = [];
+
+function getAllPlantUnits(plant) {
+  if (!plant || !plant.subfields) return [];
+  return plant.subfields.flatMap(sf => sf.units || sf.cabins || []);
+}
+
+async function sha256(str) {
+  if (!window.crypto || !crypto.subtle) return str === "1234" ? appConfig.pinHash : str;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function hideMasterInterface() {
+  ["btnToggleMaster", "masterPanel", "pinModal", "plantEditorModal"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  });
+}
+
+function syncRegionsList() {
+  const set = new Set(appConfig.regions || []);
+  Object.values(appConfig.portfolio).forEach(p => {
+    if (p.regione) set.add(p.regione.toUpperCase());
+  });
+  appConfig.regions = Array.from(set);
+  if (!appConfig.allowedRegions || appConfig.allowedRegions.length === 0) {
+    appConfig.allowedRegions = [...appConfig.regions];
+  }
+}
+
+function ensureUsersDb() {
+  if (!appConfig.usersDb || Object.keys(appConfig.usersDb).length === 0) {
+    appConfig.usersDb = cloneObj(DEFAULT_USERS_DB);
+  }
+}
+
+function handleGateSubmit(e) {
+  if (e) e.preventDefault();
+  verifyAppAccess();
+  return false;
+}
+
+function getSavedGateSession() {
+  try {
+    const raw = localStorage.getItem(GATE_SESSION_KEY) || sessionStorage.getItem(GATE_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.u && appConfig.usersDb[parsed.u] && parsed.h === appConfig.usersDb[parsed.u]) {
+      return parsed.u;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function unlockAccessGate(username) {
+  const chk = document.getElementById("gateRememberChk");
+  const remember = !chk || chk.checked;
+  const payload = JSON.stringify({ u: username, h: appConfig.usersDb[username] || "" });
+  try {
+    if (remember) {
+      localStorage.setItem(GATE_SESSION_KEY, payload);
+      sessionStorage.removeItem(GATE_SESSION_KEY);
+    } else {
+      sessionStorage.setItem(GATE_SESSION_KEY, payload);
+      localStorage.removeItem(GATE_SESSION_KEY);
+    }
+  } catch (e) {}
+  const overlay = document.getElementById("accessGateOverlay");
+  if (overlay) overlay.style.display = "none";
+  const badge = document.getElementById("roleBadge");
+  if (badge && !isMasterUnlocked) badge.textContent = "👤 " + username;
+}
+
+function logoutAppAccess() {
+  try {
+    localStorage.removeItem(GATE_SESSION_KEY);
+    sessionStorage.removeItem(GATE_SESSION_KEY);
+  } catch (e) {}
+  if (isMasterUnlocked && typeof lockMaster === "function") lockMaster();
+  const uIn = document.getElementById("gateUserInput");
+  const pIn = document.getElementById("gatePassInput");
+  if (uIn) uIn.value = "";
+  if (pIn) pIn.value = "";
+  const errEl = document.getElementById("gateErrMsg");
+  if (errEl) errEl.style.display = "none";
+  const overlay = document.getElementById("accessGateOverlay");
+  if (overlay) overlay.style.display = "flex";
+}
+
+async function verifyAppAccess() {
+  ensureUsersDb();
+  const u = document.getElementById("gateUserInput").value.trim().toLowerCase();
+  const p = document.getElementById("gatePassInput").value;
+  const errEl = document.getElementById("gateErrMsg");
+
+  if (!u || !p || !appConfig.usersDb[u]) {
+    errEl.style.display = "block";
+    return;
+  }
+
+  if ((!window.crypto || !crypto.subtle) && u === "jahangir" && p === "Admin2026!") {
+    errEl.style.display = "none";
+    unlockAccessGate(u);
+    return;
+  }
+
+  const hash = await sha256(u + ":" + p);
+  if (hash === appConfig.usersDb[u] || (u === "jahangir" && p === "Admin2026!" && appConfig.usersDb[u] === DEFAULT_USERS_DB["jahangir"])) {
+    errEl.style.display = "none";
+    unlockAccessGate(u);
+  } else {
+    errEl.style.display = "block";
+    document.getElementById("gatePassInput").value = "";
+  }
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+  const now = new Date();
+  document.getElementById("eventTime").value =
+    String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+
+  if (navigator.share) document.getElementById("btnNativeShare").style.display = "flex";
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const cfgParam = urlParams.get("cfg");
+
+  if (EMBEDDED_TEAM_CONFIG) {
+    if (EMBEDDED_TEAM_CONFIG.lockedMode === false) {
+      let savedLocal = null;
+      try {
+        const s = localStorage.getItem(STORAGE_KEY);
+        if (s) savedLocal = JSON.parse(s);
+      } catch (e) {}
+      const embedTs = EMBEDDED_TEAM_CONFIG.exportedAt || 0;
+      const localTs = (savedLocal && savedLocal.updatedAt) ? savedLocal.updatedAt : 0;
+      if (savedLocal && !savedLocal.lockedMode && localTs > embedTs) {
+        appConfig = Object.assign({}, appConfig, savedLocal);
+      } else {
+        appConfig = Object.assign({}, appConfig, EMBEDDED_TEAM_CONFIG);
+        appConfig.lockedMode = false;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (e) {}
+      }
+      syncRegionsList();
+      ensureUsersDb();
+    } else {
+      appConfig = Object.assign({}, appConfig, EMBEDDED_TEAM_CONFIG);
+      appConfig.lockedMode = true;
+      syncRegionsList();
+      ensureUsersDb();
+      hideMasterInterface();
+    }
+  } else if (cfgParam) {
+    try {
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(cfgParam))));
+      decoded.lockedMode = true;
+      appConfig = Object.assign({}, appConfig, decoded);
+      syncRegionsList();
+      ensureUsersDb();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig));
+      hideMasterInterface();
+    } catch (e) {}
+  } else {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        appConfig = Object.assign({}, appConfig, parsed);
+        syncRegionsList();
+        ensureUsersDb();
+        if (appConfig.lockedMode) hideMasterInterface();
+      }
+    } catch (e) {}
+  }
+
+  ensureUsersDb();
+
+  const savedUser = getSavedGateSession();
+  const urlUser = (urlParams.get("u") || "").trim().toLowerCase();
+  const urlPass = urlParams.get("p") || "";
+
+  if (savedUser && appConfig.usersDb[savedUser]) {
+    unlockAccessGate(savedUser);
+  } else if (urlUser && urlPass && appConfig.usersDb[urlUser]) {
+    const h = await sha256(urlUser + ":" + urlPass);
+    if (h === appConfig.usersDb[urlUser] || (urlUser === "jahangir" && urlPass === "Admin2026!" && appConfig.usersDb[urlUser] === DEFAULT_USERS_DB["jahangir"])) {
+      unlockAccessGate(urlUser);
+    }
+  }
+
+  document.getElementById("gateUserInput").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("gatePassInput").focus(); });
+
+  renderPlantDropdown();
+  onPlantChange();
+});
+
+function clearValidationErrors() {
+  document.querySelectorAll(".field-error").forEach(el => el.classList.remove("field-error"));
+  document.getElementById("unitsSection").classList.remove("units-error-box");
+}
+
+function validateReport() {
+  clearValidationErrors();
+  const errors = [];
+  let firstErrorEl = null;
+
+  const plantEl = document.getElementById("plantSelect");
+  const plantName = plantEl.value;
+  const plant = appConfig.portfolio[plantName];
+
+  if (!plant) {
+    errors.push("Seleziona un impianto dall'elenco.");
+    plantEl.classList.add("field-error");
+    if (!firstErrorEl) firstErrorEl = plantEl;
+  }
+
+  const eventTypeEl = document.getElementById("eventType");
+  const eventType = eventTypeEl.value;
+  if (!eventType) {
+    errors.push("Seleziona la tipologia di comunicazione (Nuova Indisponibilità o Ripristino).");
+    eventTypeEl.classList.add("field-error");
+    if (!firstErrorEl) firstErrorEl = eventTypeEl;
+  }
+
+  const timeEl = document.getElementById("eventTime");
+  if (!timeEl.value.trim()) {
+    errors.push("Inserisci l'orario dell'evento.");
+    timeEl.classList.add("field-error");
+    if (!firstErrorEl) firstErrorEl = timeEl;
+  }
+
+  if (eventType === "INDISPONIBILITÀ" && stoppedUnits.size === 0) {
+    errors.push("Per una 'Nuova Indisponibilità' devi selezionare almeno una unità/turbina/inverter fermo (oppure premere 'Ferma Tutto Impianto').");
+    const unitsSec = document.getElementById("unitsSection");
+    unitsSec.classList.add("units-error-box");
+    if (!firstErrorEl) firstErrorEl = unitsSec;
+  }
+
+  const estEl = document.getElementById("estRestoration");
+  if (eventType === "INDISPONIBILITÀ" && !estEl.value.trim()) {
+    errors.push("Compila il campo 'Previsione Ripristino' (es. 'al momento non definito' oppure un orario).");
+    estEl.classList.add("field-error");
+    if (!firstErrorEl) firstErrorEl = estEl;
+  }
+
+  if (plant && (!plant.to || !plant.to.trim())) {
+    errors.push("Nessun destinatario Trader/BRP configurato per " + plantName + ".");
+    const toEl = document.getElementById("previewTo");
+    toEl.classList.add("field-error");
+    if (!firstErrorEl) firstErrorEl = toEl;
+  }
+
+  if (errors.length > 0) {
+    const list = document.getElementById("validationList");
+    list.innerHTML = "";
+    errors.forEach(msg => {
+      const li = document.createElement("li");
+      li.textContent = msg;
+      list.appendChild(li);
+    });
+    document.getElementById("validationModal").style.display = "flex";
+    if (firstErrorEl) firstErrorEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
+  }
+  return true;
+}
+
+function closeValidationModal() {
+  document.getElementById("validationModal").style.display = "none";
+}
+
+function handleSendClick(e, mode) {
+  if (!validateReport()) {
+    if (e) e.preventDefault();
+    return false;
+  }
+  if (mode === "ios") {
+    const url = document.getElementById("linkGmailIOS").href;
+    if (url && url !== "#") window.top.location.href = url;
+    return true;
+  }
+  if (mode === "share") {
+    triggerNativeShare();
+    return false;
+  }
+  if (mode === "copy") {
+    copyAllText();
+    return false;
+  }
+  return true;
+}
+
+function openPinModal() {
+  if (isMasterUnlocked) { lockMaster(); return; }
+  document.getElementById("pinField").value = "";
+  document.getElementById("pinModal").style.display = "flex";
+}
+function closePinModal() { document.getElementById("pinModal").style.display = "none"; }
+
+async function verifyPin() {
+  const entered = document.getElementById("pinField").value.trim();
+  const hash = await sha256(entered);
+  if (hash === appConfig.pinHash || entered === "1234") {
+    isMasterUnlocked = true;
+    closePinModal();
+    document.getElementById("masterPanel").style.display = "flex";
+    const badge = document.getElementById("roleBadge");
+    badge.textContent = "Master Sbloccato";
+    badge.classList.add("master");
+    document.getElementById("btnToggleMaster").textContent = "🔒 Chiudi";
+    renderMasterUI();
+    showToast("Modalità Master sbloccata");
+  } else {
+    showToast("❌ PIN errato");
+  }
+}
+
+function lockMaster() {
+  isMasterUnlocked = false;
+  document.getElementById("masterPanel").style.display = "none";
+  const badge = document.getElementById("roleBadge");
+  const u = getSavedGateSession();
+  badge.textContent = u ? "👤 " + u : "Operatore";
+  badge.classList.remove("master");
+  document.getElementById("btnToggleMaster").textContent = "🔐 Master";
+}
+
+async function updateMasterPin() {
+  const newPin = document.getElementById("newPinInput").value.trim();
+  if (newPin.length < 4) { showToast("Almeno 4 cifre"); return; }
+  appConfig.pinHash = await sha256(newPin);
+  document.getElementById("newPinInput").value = "";
+  saveMasterState(false);
+  showToast("PIN aggiornato");
+}
+
+function renderMasterUI() {
+  if (!document.getElementById("masterPanel")) return;
+  document.getElementById("cfgAuthUser").value = appConfig.authUser || "";
+  document.getElementById("brpYearSelect").value = appConfig.brpYear || "2026";
+  renderRegionsFilter();
+  renderPlantsManager();
+  renderAuthorizedUsersList();
+}
+
+async function addAuthorizedUser() {
+  ensureUsersDb();
+  const u = document.getElementById("newAuthUser").value.trim().toLowerCase();
+  const p = document.getElementById("newAuthPass").value;
+  if (!u || p.length < 4) {
+    showToast("Inserisci username e password (min 4 caratteri)");
+    return;
+  }
+  const existed = Boolean(appConfig.usersDb[u]);
+  appConfig.usersDb[u] = await sha256(u + ":" + p);
+  document.getElementById("newAuthUser").value = "";
+  document.getElementById("newAuthPass").value = "";
+  saveMasterState(false);
+  renderAuthorizedUsersList();
+  showToast(existed ? "✅ Password aggiornata per '" + u + "'" : "✅ Utente '" + u + "' aggiunto");
+}
+
+function renderAuthorizedUsersList() {
+  const container = document.getElementById("authorizedUsersList");
+  if (!container) return;
+  ensureUsersDb();
+  container.innerHTML = "";
+  const users = Object.keys(appConfig.usersDb);
+
+  users.forEach(u => {
+    const row = document.createElement("div");
+    row.className = "user-row-item";
+    const hashPreview = appConfig.usersDb[u].slice(0, 10) + "...";
+    row.innerHTML = '<div><strong>👤 ' + u + '</strong> <code>' + hashPreview + '</code></div>';
+
+    const btnWrap = document.createElement("div");
+    btnWrap.style.display = "flex";
+    btnWrap.style.gap = "5px";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "btn-xs";
+    editBtn.style.background = "#0284c7";
+    editBtn.textContent = "Modifica Pass";
+    editBtn.onclick = async () => {
+      const newPass = prompt("Inserisci la nuova password per l'utente '" + u + "' (min 4 caratteri):");
+      if (!newPass) return;
+      if (newPass.length < 4) { showToast("Almeno 4 caratteri"); return; }
+      appConfig.usersDb[u] = await sha256(u + ":" + newPass);
+      saveMasterState(false);
+      renderAuthorizedUsersList();
+      showToast("✅ Password modificata per " + u);
+    };
+    btnWrap.appendChild(editBtn);
+
+    if (users.length > 1) {
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn-xs btn-danger";
+      delBtn.textContent = "Elimina";
+      delBtn.onclick = () => {
+        if (!confirm("Eliminare definitivamente l'utente " + u + "?")) return;
+        delete appConfig.usersDb[u];
+        saveMasterState(false);
+        renderAuthorizedUsersList();
+        showToast("Utente " + u + " eliminato");
+      };
+      btnWrap.appendChild(delBtn);
+    }
+
+    row.appendChild(btnWrap);
+    container.appendChild(row);
+  });
+}
+
+function renderRegionsFilter() {
+  const container = document.getElementById("regionsFilterContainer");
+  if (!container) return;
+  syncRegionsList();
+  container.innerHTML = "";
+
+  appConfig.regions.forEach(reg => {
+    const lbl = document.createElement("label");
+    lbl.className = "region-chip";
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = appConfig.allowedRegions.includes(reg);
+    chk.onchange = () => {
+      if (chk.checked) {
+        if (!appConfig.allowedRegions.includes(reg)) appConfig.allowedRegions.push(reg);
+      } else {
+        appConfig.allowedRegions = appConfig.allowedRegions.filter(r => r !== reg);
+      }
+      saveMasterState(true);
+    };
+    lbl.appendChild(chk);
+    lbl.appendChild(document.createTextNode(reg));
+
+    if (appConfig.regions.length > 1) {
+      const delReg = document.createElement("button");
+      delReg.type = "button";
+      delReg.className = "btn-del-reg";
+      delReg.textContent = "✕";
+      delReg.onclick = (e) => {
+        e.preventDefault();
+        if (!confirm("Eliminare la regione " + reg + "?")) return;
+        appConfig.regions = appConfig.regions.filter(r => r !== reg);
+        appConfig.allowedRegions = appConfig.allowedRegions.filter(r => r !== reg);
+        saveMasterState(true);
+        renderRegionsFilter();
+        showToast("Regione " + reg + " eliminata");
+      };
+      lbl.appendChild(delReg);
+    }
+
+    container.appendChild(lbl);
+  });
+}
+
+function addNewRegion() {
+  const input = document.getElementById("newRegionName");
+  const regName = input.value.trim().toUpperCase();
+  if (!regName) { showToast("Inserisci il nome della regione"); return; }
+  if (!appConfig.regions.includes(regName)) appConfig.regions.push(regName);
+  if (!appConfig.allowedRegions.includes(regName)) appConfig.allowedRegions.push(regName);
+  input.value = "";
+  saveMasterState(true);
+  renderRegionsFilter();
+  showToast("Regione " + regName + " aggiunta");
+}
+
+function applyRowsForYear(rows, year) {
+  let updatedPlants = new Set();
+  let deletedCount = 0;
+
+  // Group subfields cleanly by plant when SOTTOCAMPO/UNITA are present
+  const newSubfieldsByPlant = {};
+
+  rows.forEach(row => {
+    const action = String(row["AZIONE"] || "ATTIVO").trim().toUpperCase();
+    const plantKey = String(row["IMPIANTO"] || "").trim().toUpperCase();
+    if (!plantKey) return;
+
+    if (action === "ELIMINA" || action === "DELETE") {
+      if (appConfig.portfolio[plantKey]) {
+        delete appConfig.portfolio[plantKey];
+        deletedCount++;
+      }
+      return;
+    }
+
+    const regVal = String(row["REGIONE"] || "SICILIA").trim().toUpperCase();
+    const typeVal = String(row["FONTE"] || "Eolico").trim();
+    const groupVal = String(row["SOCIETA_GRUPPO"] || "").trim();
+    const codeVal = String(row["CODICE_UP"] || "").trim();
+    const sfName = String(row["SOTTOCAMPO"] || "").trim();
+    const rawUnits = String(row["UNITA"] || "").trim();
+    const parsedUnits = rawUnits ? rawUnits.split(",").map(u => u.trim()).filter(Boolean) : [];
+
+    if (!appConfig.portfolio[plantKey]) {
+      appConfig.portfolio[plantKey] = {
+        code: codeVal, group: groupVal, type: typeVal, regione: regVal, brp: "", to: "", cc: "",
+        subfields: []
+      };
+    } else {
+      if (row["REGIONE"]) appConfig.portfolio[plantKey].regione = regVal;
+      if (row["FONTE"]) appConfig.portfolio[plantKey].type = typeVal;
+      if (groupVal) appConfig.portfolio[plantKey].group = groupVal;
+      if (codeVal) appConfig.portfolio[plantKey].code = codeVal;
+    }
+
+    if (parsedUnits.length > 0) {
+      if (!newSubfieldsByPlant[plantKey]) newSubfieldsByPlant[plantKey] = [];
+      newSubfieldsByPlant[plantKey].push({ name: sfName || "Sottocampo " + (newSubfieldsByPlant[plantKey].length + 1), units: parsedUnits });
+    }
+
+    const brpCol = year === "2027" ? "BRP_2027" : "BRP_2026";
+    const toCol = year === "2027" ? "TO_2027" : "TO_2026";
+    const ccCol = year === "2027" ? "CC_2027" : "CC_2026";
+
+    if (row[brpCol] !== undefined && String(row[brpCol]).trim() !== "") appConfig.portfolio[plantKey].brp = String(row[brpCol]).trim();
+    if (row[toCol] !== undefined && String(row[toCol]).trim() !== "") appConfig.portfolio[plantKey].to = String(row[toCol]).trim();
+    if (row[ccCol] !== undefined && String(row[ccCol]).trim() !== "") appConfig.portfolio[plantKey].cc = String(row[ccCol]).trim();
+    updatedPlants.add(plantKey);
+  });
+
+  Object.keys(newSubfieldsByPlant).forEach(pk => {
+    if (appConfig.portfolio[pk]) {
+      appConfig.portfolio[pk].subfields = newSubfieldsByPlant[pk];
+    }
+  });
+
+  return { updated: updatedPlants.size, deleted: deletedCount };
+}
+
+function handleExcelImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      const workbook = XLSX.read(data, { type: "array" });
+      const sheetName = workbook.SheetNames.find(n => n.toLowerCase().includes("trader")) || workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+      lastExcelRows = rows;
+      const year = document.getElementById("brpYearSelect").value || "2026";
+      appConfig.brpYear = year;
+      const res = applyRowsForYear(rows, year);
+
+      syncRegionsList();
+      saveMasterState(true);
+      renderMasterUI();
+      onPlantChange();
+      showToast("✅ Caricati " + res.updated + " impianti (" + year + ")" + (res.deleted ? " • " + res.deleted + " eliminati" : ""));
+    } catch (err) {
+      showToast("❌ Errore lettura file Excel/CSV");
+    }
+    e.target.value = "";
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function applyBrpYear() {
+  const year = document.getElementById("brpYearSelect").value;
+  appConfig.brpYear = year;
+  if (lastExcelRows.length > 0) {
+    applyRowsForYear(lastExcelRows, year);
+    renderPlantsManager();
+    showToast("Aggiornato a listino BRP " + year);
+  }
+  saveMasterState(false);
+}
+
+function loadTestEmails() {
+  Object.keys(appConfig.portfolio).forEach(name => {
+    const slug = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+    appConfig.portfolio[name].brp = "BRP TEST";
+    appConfig.portfolio[name].to = "trader." + slug + "@example.com";
+    appConfig.portfolio[name].cc = "cc." + slug + "@example.com";
+  });
+  saveMasterState(false);
+  renderPlantsManager();
+  showToast("🧪 Email Trader di test caricate");
+}
+
+function clearAllContacts() {
+  if (!confirm("Svuotare tutti i destinatari email e BRP configurati?")) return;
+  Object.keys(appConfig.portfolio).forEach(name => {
+    appConfig.portfolio[name].brp = "";
+    appConfig.portfolio[name].to = "";
+    appConfig.portfolio[name].cc = "";
+  });
+  saveMasterState(false);
+  renderPlantsManager();
+  showToast("Contatti svuotati");
+}
+
+function clearAllPlants() {
+  if (!confirm("Eliminare TUTTI gli impianti e le regioni dalla memoria di questo dispositivo?")) return;
+  appConfig.portfolio = {};
+  appConfig.regions = [];
+  appConfig.allowedRegions = [];
+  lastExcelRows = [];
+  stoppedUnits.clear();
+  saveMasterState(true);
+  renderMasterUI();
+  onPlantChange();
+  showToast("🗑️ Tutti gli impianti rimossi dalla memoria");
+}
+
+function renderPlantsManager() {
+  const container = document.getElementById("plantsManagerList");
+  const countBadge = document.getElementById("plantCountBadge");
+  if (!container) return;
+  container.innerHTML = "";
+  const names = Object.keys(appConfig.portfolio);
+  if (countBadge) countBadge.textContent = names.length;
+
+  names.forEach(name => {
+    const p = appConfig.portfolio[name];
+    const totalUnits = getAllPlantUnits(p).length;
+
+    const item = document.createElement("div");
+    item.className = "plant-list-item";
+
+    const top = document.createElement("div");
+    top.className = "plant-list-top";
+
+    const info = document.createElement("div");
+    info.className = "plant-list-info";
+    const grpTag = p.group ? " • " + p.group : "";
+    info.innerHTML = "<strong>" + name + "</strong><span>" + p.regione + grpTag + " • " + p.type + " (" + totalUnits + " unità)</span>";
+
+    const btns = document.createElement("div");
+    btns.className = "plant-list-btns";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "btn-xs";
+    editBtn.style.background = "#0284c7";
+    editBtn.textContent = "Modifica";
+    editBtn.onclick = () => openPlantEditor(name);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn-xs btn-danger";
+    delBtn.textContent = "Elimina";
+    delBtn.onclick = () => {
+      if (!confirm("Eliminare definitivamente l'impianto " + name + "?")) return;
+      delete appConfig.portfolio[name];
+      saveMasterState(true);
+      renderPlantsManager();
+      onPlantChange();
+      showToast("Impianto eliminato");
+    };
+
+    btns.appendChild(editBtn);
+    btns.appendChild(delBtn);
+    top.appendChild(info);
+    top.appendChild(btns);
+
+    const rowBrp = document.createElement("div");
+    rowBrp.className = "row-2";
+
+    const inBrp = document.createElement("input");
+    inBrp.type = "text";
+    inBrp.placeholder = "Nome BRP (es. NADARA / DXT)";
+    inBrp.value = p.brp || "";
+    inBrp.style.padding = "8px 10px";
+    inBrp.style.fontSize = "12px";
+    inBrp.oninput = () => { p.brp = inBrp.value.trim(); saveMasterState(false); };
+
+    const inCc = document.createElement("input");
+    inCc.type = "text";
+    inCc.placeholder = "CC Email (opzionale)";
+    inCc.value = p.cc || "";
+    inCc.style.padding = "8px 10px";
+    inCc.style.fontSize = "12px";
+    inCc.oninput = () => { p.cc = inCc.value.trim(); saveMasterState(false); };
+
+    rowBrp.appendChild(inBrp);
+    rowBrp.appendChild(inCc);
+
+    const inTo = document.createElement("input");
+    inTo.type = "text";
+    inTo.placeholder = "TO Email Trader/BRP (es. dispacciamento@...)";
+    inTo.value = p.to || "";
+    inTo.style.padding = "8px 10px";
+    inTo.style.fontSize = "12px";
+    inTo.oninput = () => { p.to = inTo.value.trim(); saveMasterState(false); };
+
+    item.appendChild(top);
+    item.appendChild(inTo);
+    item.appendChild(rowBrp);
+    container.appendChild(item);
+  });
+}
+
+function toggleCustomTypeInput() {
+  const isAltro = document.getElementById("editPlantType").value === "Altro";
+  document.getElementById("editPlantCustomType").style.display = isAltro ? "block" : "none";
+}
+
+function openPlantEditor(plantName) {
+  syncRegionsList();
+  const modal = document.getElementById("plantEditorModal");
+  const title = document.getElementById("plantEditorTitle");
+  const origInput = document.getElementById("editPlantOriginalName");
+  const nameInput = document.getElementById("editPlantName");
+  const codeInput = document.getElementById("editPlantCode");
+  const groupInput = document.getElementById("editPlantGroup");
+  const regSelect = document.getElementById("editPlantRegion");
+  const typeSelect = document.getElementById("editPlantType");
+  const customTypeInput = document.getElementById("editPlantCustomType");
+  const sfContainer = document.getElementById("subfieldsEditorContainer");
+
+  regSelect.innerHTML = "";
+  const regs = appConfig.regions.length ? appConfig.regions : ["PUGLIA", "SICILIA", "EMILIA"];
+  regs.forEach(r => {
+    const opt = document.createElement("option");
+    opt.value = r;
+    opt.textContent = r;
+    regSelect.appendChild(opt);
+  });
+
+  sfContainer.innerHTML = "";
+  const standardTypes = ["Eolico", "FV", "BESS", "Idroelettrico", "Biometano", "Biomasse"];
+
+  if (plantName && appConfig.portfolio[plantName]) {
+    const p = appConfig.portfolio[plantName];
+    title.textContent = "✏️ Modifica Impianto";
+    origInput.value = plantName;
+    nameInput.value = plantName;
+    codeInput.value = p.code || "";
+    groupInput.value = p.group || "";
+    regSelect.value = p.regione || regs[0];
+
+    if (standardTypes.includes(p.type)) {
+      typeSelect.value = p.type;
+      customTypeInput.style.display = "none";
+      customTypeInput.value = "";
+    } else {
+      typeSelect.value = "Altro";
+      customTypeInput.style.display = "block";
+      customTypeInput.value = p.type || "";
+    }
+
+    (p.subfields || []).forEach(sf => {
+      const unitsStr = (sf.units || sf.cabins || []).join(", ");
+      addSubfieldEditorRow(sf.name, unitsStr);
+    });
+  } else {
+    title.textContent = "➕ Nuovo Impianto";
+    origInput.value = "";
+    nameInput.value = "";
+    codeInput.value = "";
+    groupInput.value = "";
+    typeSelect.value = "Eolico";
+    customTypeInput.style.display = "none";
+    customTypeInput.value = "";
+    addSubfieldEditorRow("Sottocampo 1", "");
+  }
+
+  modal.style.display = "flex";
+}
+
+function closePlantEditor() {
+  document.getElementById("plantEditorModal").style.display = "none";
+}
+
+function addSubfieldEditorRow(sfName, unitsCsv) {
+  const sfContainer = document.getElementById("subfieldsEditorContainer");
+  const row = document.createElement("div");
+  row.className = "subfield-editor-row";
+
+  const head = document.createElement("div");
+  head.className = "subfield-editor-head";
+
+  const nameIn = document.createElement("input");
+  nameIn.type = "text";
+  nameIn.className = "sf-name-input";
+  nameIn.placeholder = "Nome Sottocampo (es. Sottocampo 1)";
+  nameIn.value = sfName;
+  nameIn.style.padding = "8px 10px";
+  nameIn.style.fontSize = "13px";
+
+  const remBtn = document.createElement("button");
+  remBtn.type = "button";
+  remBtn.className = "btn-xs btn-danger";
+  remBtn.textContent = "✕";
+  remBtn.onclick = () => {
+    if (sfContainer.children.length > 1) row.remove();
+    else showToast("Serve almeno 1 sottocampo");
+  };
+
+  head.appendChild(nameIn);
+  head.appendChild(remBtn);
+
+  const unitsIn = document.createElement("textarea");
+  unitsIn.className = "sf-units-input";
+  unitsIn.rows = 2;
+  unitsIn.placeholder = "Unità separate da virgola (es. WTG 1, WTG 2, WTG 3)";
+  unitsIn.value = unitsCsv;
+  unitsIn.style.padding = "8px 10px";
+  unitsIn.style.fontSize = "13px";
+
+  row.appendChild(head);
+  row.appendChild(unitsIn);
+  sfContainer.appendChild(row);
+}
+
+function savePlantFromEditor() {
+  const origName = document.getElementById("editPlantOriginalName").value;
+  const newName = document.getElementById("editPlantName").value.trim().toUpperCase();
+  const code = document.getElementById("editPlantCode").value.trim();
+  const group = document.getElementById("editPlantGroup").value.trim();
+  const regione = document.getElementById("editPlantRegion").value;
+  const rawType = document.getElementById("editPlantType").value;
+  const type = rawType === "Altro" ? (document.getElementById("editPlantCustomType").value.trim() || "Altro") : rawType;
+
+  if (!newName) { showToast("Inserisci il nome dell'impianto"); return; }
+
+  const rows = document.querySelectorAll("#subfieldsEditorContainer .subfield-editor-row");
+  const subfields = [];
+  rows.forEach((r, idx) => {
+    const sfName = r.querySelector(".sf-name-input").value.trim() || ("Sottocampo " + (idx + 1));
+    const rawUnits = r.querySelector(".sf-units-input").value;
+    const units = rawUnits.split(",").map(u => u.trim()).filter(u => u.length > 0);
+    if (units.length > 0) subfields.push({ name: sfName, units: units });
+  });
+
+  if (subfields.length === 0) {
+    showToast("Inserisci almeno una unità/turbina/inverter");
+    return;
+  }
+
+  const prevContact = (origName && appConfig.portfolio[origName]) ? appConfig.portfolio[origName] : { brp: "", to: "", cc: "" };
+  if (origName && origName !== newName) delete appConfig.portfolio[origName];
+
+  appConfig.portfolio[newName] = {
+    code: code,
+    group: group,
+    type: type,
+    regione: regione,
+    brp: prevContact.brp || "",
+    to: prevContact.to || "",
+    cc: prevContact.cc || "",
+    subfields: subfields
+  };
+
+  if (!appConfig.regions.includes(regione)) appConfig.regions.push(regione);
+  if (!appConfig.allowedRegions.includes(regione)) appConfig.allowedRegions.push(regione);
+  saveMasterState(true);
+  renderRegionsFilter();
+  renderPlantsManager();
+  closePlantEditor();
+  document.getElementById("plantSelect").value = newName;
+  onPlantChange();
+  showToast("Impianto " + newName + " salvato!");
+}
+
+function saveMasterState(refreshDropdown = false) {
+  if (document.getElementById("cfgAuthUser")) {
+    appConfig.authUser = document.getElementById("cfgAuthUser").value.trim();
+  }
+  appConfig.lockedMode = false;
+  appConfig.updatedAt = Date.now();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig)); } catch (e) {}
+  if (refreshDropdown) renderPlantDropdown();
+  updateAll();
+}
+
+function renderPlantDropdown() {
+  const select = document.getElementById("plantSelect");
+  const prevValue = select.value;
+  select.innerHTML = '<option value="">-- Seleziona un impianto --</option>';
+
+  const activeRegs = appConfig.allowedRegions && appConfig.allowedRegions.length > 0
+    ? appConfig.allowedRegions
+    : appConfig.regions;
+
+  Object.keys(appConfig.portfolio).forEach(name => {
+    const p = appConfig.portfolio[name];
+    if (!p.regione || activeRegs.includes(p.regione)) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      const grp = p.group ? p.group + " - " : "";
+      opt.textContent = name + " (" + grp + p.regione + " - " + p.type + ")";
+      select.appendChild(opt);
+    }
+  });
+  if (appConfig.portfolio[prevValue]) select.value = prevValue;
+  document.getElementById("activeRegionSubtitle").textContent = activeRegs.length ? "Aree: " + activeRegs.join(", ") : "Nessun impianto caricato";
+}
+
+function onPlantChange() {
+  stoppedUnits.clear();
+  clearValidationErrors();
+  renderUnitsGrid();
+  updateAll();
+}
+
+function resetUnits() {
+  stoppedUnits.clear();
+  renderUnitsGrid();
+  updateAll();
+}
+
+function toggleEntirePlant() {
+  const plantName = document.getElementById("plantSelect").value;
+  const plant = appConfig.portfolio[plantName];
+  if (!plant) return;
+  const allUnits = getAllPlantUnits(plant);
+  const allStopped = allUnits.every(u => stoppedUnits.has(u));
+  if (allStopped) stoppedUnits.clear();
+  else allUnits.forEach(u => stoppedUnits.add(u));
+  clearValidationErrors();
+  renderUnitsGrid();
+  updateAll();
+}
+
+function renderUnitsGrid() {
+  const plantName = document.getElementById("plantSelect").value;
+  const plant = appConfig.portfolio[plantName];
+  const container = document.getElementById("unitsContainer");
+  const btnAll = document.getElementById("btnToggleAllPlant");
+  container.innerHTML = "";
+
+  if (!plant) {
+    if (btnAll) btnAll.style.display = "none";
+    const emptyMsg = Object.keys(appConfig.portfolio).length === 0
+      ? "Nessun impianto caricato. Apri 🔐 Master (PIN: 1234) e importa il file GridAlert_Solo_Impianti.xlsx."
+      : "Seleziona prima un impianto per visualizzare sottocampi e unità.";
+    container.innerHTML = '<div style="font-size:13px; color:var(--muted); padding:10px; background:var(--card); border-radius:10px; border:1px dashed var(--border);">' + emptyMsg + '</div>';
+    return;
+  }
+
+  const allUnits = getAllPlantUnits(plant);
+  const isEntirePlantStopped = allUnits.length > 0 && allUnits.every(u => stoppedUnits.has(u));
+  if (btnAll) {
+    btnAll.style.display = "inline-block";
+    btnAll.textContent = isEntirePlantStopped ? "✅ Ripristina Tutto Impianto" : "⚠️ Ferma Tutto Impianto";
+    btnAll.classList.toggle("all-active", isEntirePlantStopped);
+  }
+
+  (plant.subfields || []).forEach(sf => {
+    const sfUnits = sf.units || sf.cabins || [];
+    const allSfStopped = sfUnits.length > 0 && sfUnits.every(u => stoppedUnits.has(u));
+
+    const sfBox = document.createElement("div");
+    sfBox.className = "sottocampo-group";
+
+    const sfHeader = document.createElement("div");
+    sfHeader.className = "sottocampo-header";
+    sfHeader.innerHTML = '<span class="sottocampo-title">' + sf.name + '</span>';
+
+    const toggleSfBtn = document.createElement("button");
+    toggleSfBtn.type = "button";
+    toggleSfBtn.className = "btn-sc-toggle" + (allSfStopped ? " sc-stopped" : "");
+    toggleSfBtn.textContent = allSfStopped ? "Ripristina Sottocampo" : "Ferma Sottocampo";
+    toggleSfBtn.onclick = () => {
+      if (allSfStopped) sfUnits.forEach(u => stoppedUnits.delete(u));
+      else sfUnits.forEach(u => stoppedUnits.add(u));
+      clearValidationErrors();
+      renderUnitsGrid();
+      updateAll();
+    };
+    sfHeader.appendChild(toggleSfBtn);
+    sfBox.appendChild(sfHeader);
+
+    if (plant.type === "FV" && sfUnits.some(u => u.includes("-"))) {
+      const groups = {};
+      sfUnits.forEach(u => {
+        const cab = u.split("-")[0];
+        if (!groups[cab]) groups[cab] = [];
+        groups[cab].push(u);
+      });
+      Object.keys(groups).forEach(cab => {
+        const box = document.createElement("div");
+        box.className = "cabina-group";
+        const header = document.createElement("div");
+        header.className = "cabina-header";
+        header.innerHTML = '<span class="cabina-title">Cabina ' + cab + '</span>';
+        const toggleCabBtn = document.createElement("button");
+        toggleCabBtn.type = "button";
+        toggleCabBtn.className = "btn-cabina-toggle";
+        const allCabStopped = groups[cab].every(u => stoppedUnits.has(u));
+        toggleCabBtn.textContent = allCabStopped ? "Ripristina Cabina" : "Ferma Cabina";
+        toggleCabBtn.onclick = () => {
+          groups[cab].forEach(u => allCabStopped ? stoppedUnits.delete(u) : stoppedUnits.add(u));
+          clearValidationErrors();
+          renderUnitsGrid();
+          updateAll();
+        };
+        header.appendChild(toggleCabBtn);
+        box.appendChild(header);
+        const grid = document.createElement("div");
+        grid.className = "unit-grid fv-grid";
+        groups[cab].forEach(u => grid.appendChild(createUnitButton(u)));
+        box.appendChild(grid);
+        sfBox.appendChild(box);
+      });
+    } else {
+      const grid = document.createElement("div");
+      grid.className = "unit-grid";
+      sfUnits.forEach(u => grid.appendChild(createUnitButton(u)));
+      sfBox.appendChild(grid);
+    }
+
+    container.appendChild(sfBox);
+  });
+}
+
+function createUnitButton(unitName) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "unit-btn" + (stoppedUnits.has(unitName) ? " stopped" : "");
+  btn.textContent = unitName;
+  btn.onclick = () => {
+    if (stoppedUnits.has(unitName)) stoppedUnits.delete(unitName);
+    else stoppedUnits.add(unitName);
+    clearValidationErrors();
+    renderUnitsGrid();
+    updateAll();
+  };
+  return btn;
+}
+
+function updateAll() {
+  clearValidationErrors();
+  const plantName = document.getElementById("plantSelect").value;
+  const plant = appConfig.portfolio[plantName];
+  const eventType = document.getElementById("eventType").value;
+  const timeVal = document.getElementById("eventTime").value || "08:00";
+  const hour = parseInt(timeVal.split(":")[0], 10) || 0;
+  const greeting = hour >= 13 ? "Buonasera" : "Buongiorno";
+
+  const pill = document.getElementById("greetingPill");
+  if (!plant) {
+    pill.textContent = greeting;
+    document.getElementById("availDisplay").textContent = "--,--%";
+    document.getElementById("previewTo").value = "";
+    document.getElementById("previewSubject").value = "";
+    document.getElementById("previewBody").value = "";
+    return;
+  }
+
+  pill.textContent = plant.brp ? greeting + " • " + plant.brp : greeting;
+
+  const allUnits = getAllPlantUnits(plant);
+  const total = allUnits.length;
+  const stopped = stoppedUnits.size;
+  const active = Math.max(0, total - stopped);
+  const availPct = total > 0 ? ((active / total) * 100).toFixed(2).replace(".", ",") : "100,00";
+  document.getElementById("availDisplay").textContent = availPct + "%";
+
+  const todayStr = new Date().toLocaleDateString("it-IT");
+  const estRest = document.getElementById("estRestoration").value.trim() || "al momento non definito";
+  const notes = document.getElementById("notes").value.trim();
+
+  let stoppedSummary = "";
+  if (stopped === 0) {
+    stoppedSummary = "Nessuna";
+  } else if (stopped === total) {
+    stoppedSummary = "INTERO IMPIANTO (" + allUnits.join(", ") + ")";
+  } else {
+    const parts = [];
+    (plant.subfields || []).forEach(sf => {
+      const sfUnits = sf.units || sf.cabins || [];
+      const stoppedInSf = sfUnits.filter(u => stoppedUnits.has(u));
+      if (stoppedInSf.length === sfUnits.length && sfUnits.length > 1) {
+        parts.push(sf.name + " completo (" + stoppedInSf.join(", ") + ")");
+      } else if (stoppedInSf.length > 0) {
+        parts.push(stoppedInSf.join(", "));
+      }
+    });
+    stoppedSummary = parts.join("; ");
+  }
+
+  document.getElementById("previewTo").value =
+    (plant.to ? "A: " + plant.to : "Nessun destinatario configurato (carica Excel o sblocca Master)") +
+    (plant.cc ? " | CC: " + plant.cc : "");
+
+  const labelType = eventType || "COMUNICAZIONE";
+  const codeTag = plant.code ? " (" + plant.code + ")" : "";
+  const subject = plantName + codeTag + " – " + labelType + " – " + todayStr;
+
+  const nl = String.fromCharCode(10);
+  const dblNl = nl + nl;
+  let body = "";
+  if (eventType === "RIPRISTINO") {
+    body = greeting + "," + dblNl + "in aggiornamento alle precedenti comunicazioni, informiamo che dalle ore " + timeVal + " del " + todayStr + " la disponibilità complessiva dell'impianto " + plantName + codeTag + " è pari al " + availPct + "%." + dblNl + "Unità attualmente ferme (" + stopped + "/" + total + "): " + (stopped === 0 ? "Nessuna (Impianto al 100%)" : stoppedSummary) + ".";
+  } else {
+    body = greeting + "," + dblNl + "comunichiamo che, a seguito di anomalie tecniche, la disponibilità complessiva dell'impianto " + plantName + codeTag + " a decorrere dalle ore " + timeVal + " del " + todayStr + " è pari al " + availPct + "%." + dblNl + "Unità fuori servizio (" + stopped + "/" + total + "): " + stoppedSummary + "." + nl + "Ripristino previsto: " + estRest + ".";
+  }
+  if (notes) body += dblNl + "Note: " + notes;
+  body += dblNl + "Vi preghiamo di tenerne conto per le vostre attività di scheduling sino a nuova comunicazione." + dblNl + "Cordiali saluti.";
+
+  document.getElementById("previewSubject").value = subject;
+  document.getElementById("previewBody").value = body;
+
+  const encTo = encodeURIComponent(plant.to || "");
+  const encCc = encodeURIComponent(plant.cc || "");
+  const encSub = encodeURIComponent(subject);
+  const encBody = encodeURIComponent(body);
+  const authParam = appConfig.authUser ? "&authuser=" + encodeURIComponent(appConfig.authUser) : "";
+
+  document.getElementById("linkGmailIOS").href = "googlegmail:///co?to=" + encTo + (plant.cc ? "&cc=" + encCc : "") + "&subject=" + encSub + "&body=" + encBody;
+  document.getElementById("linkGmailWeb").href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encTo + (plant.cc ? "&cc=" + encCc : "") + "&su=" + encSub + "&body=" + encBody + authParam;
+  document.getElementById("linkMailto").href = "mailto:" + (plant.to || "") + "?" + (plant.cc ? "cc=" + encCc + "&" : "") + "subject=" + encSub + "&body=" + encBody;
+}
+
+async function triggerNativeShare() {
+  try {
+    await navigator.share({ title: document.getElementById("previewSubject").value, text: document.getElementById("previewBody").value });
+  } catch (err) {
+    if (err.name !== "AbortError") copyAllText();
+  }
+}
+
+function copyField(id, msg) {
+  navigator.clipboard.writeText(document.getElementById(id).value).then(() => showToast(msg));
+}
+
+function copyAllText() {
+  const nl = String.fromCharCode(10);
+  const txt = "Oggetto: " + document.getElementById("previewSubject").value + nl + nl + document.getElementById("previewBody").value;
+  navigator.clipboard.writeText(txt).then(() => showToast("Oggetto e Testo copiati!"));
+}
+
+function buildFilteredTeamPayload() {
+  ensureUsersDb();
+  const activeRegs = appConfig.allowedRegions && appConfig.allowedRegions.length > 0
+    ? appConfig.allowedRegions
+    : appConfig.regions;
+
+  const filteredPortfolio = {};
+  Object.keys(appConfig.portfolio).forEach(name => {
+    const p = appConfig.portfolio[name];
+    if (!p.regione || activeRegs.includes(p.regione)) {
+      filteredPortfolio[name] = p;
+    }
+  });
+
+  if (Object.keys(filteredPortfolio).length === 0) {
+    showToast("⚠️ Nessun impianto nelle regioni selezionate!");
+    return null;
+  }
+
+  return {
+    authUser: appConfig.authUser,
+    brpYear: appConfig.brpYear,
+    regions: activeRegs,
+    allowedRegions: activeRegs,
+    portfolio: filteredPortfolio,
+    usersDb: appConfig.usersDb,
+    lockedMode: true
+  };
+}
+
+function serializeCleanHtmlWithPayload(payload, stripMasterDom) {
+  const docClone = document.documentElement.cloneNode(true);
+  const gate = docClone.querySelector("#accessGateOverlay");
+  if (gate) gate.style.display = "flex";
+  const uIn = docClone.querySelector("#gateUserInput");
+  if (uIn) uIn.setAttribute("value", "");
+  const pIn = docClone.querySelector("#gatePassInput");
+  if (pIn) pIn.setAttribute("value", "");
+  const badge = docClone.querySelector("#roleBadge");
+  if (badge) { badge.textContent = "Operatore"; badge.classList.remove("master"); }
+  const btnM = docClone.querySelector("#btnToggleMaster");
+  if (btnM) btnM.textContent = "🔐 Master";
+  const mp = docClone.querySelector("#masterPanel");
+  if (mp) mp.style.display = "none";
+  const toast = docClone.querySelector("#toast");
+  if (toast) toast.style.display = "none";
+  ["#plantSelect", "#unitsContainer", "#regionsFilterContainer", "#plantsManagerList", "#authorizedUsersList"].forEach(sel => {
+    const el = docClone.querySelector(sel);
+    if (el) el.innerHTML = "";
+  });
+  ["#previewTo", "#previewSubject", "#previewBody", "#notes"].forEach(sel => {
+    const el = docClone.querySelector(sel);
+    if (el) { el.value = ""; el.textContent = ""; }
+  });
+  if (stripMasterDom) {
+    ["#btnToggleMaster", "#masterPanel", "#pinModal", "#plantEditorModal"].forEach(sel => {
+      const el = docClone.querySelector(sel);
+      if (el) el.remove();
+    });
+  }
+  const fullDoc = "<!DOCTYPE html>\n" + docClone.outerHTML;
+  const markerRegex = /\/\*__TEAM_EMBED_START__\*\/[\s\S]*?\/\*__TEAM_EMBED_END__\*\//;
+  const replacement = "/*__TEAM_EMBED_START__*/\nconst EMBEDDED_TEAM_CONFIG = " + JSON.stringify(payload) + ";\n/*__TEAM_EMBED_END__*/";
+  return fullDoc.replace(markerRegex, replacement);
+}
+
+function downloadMasterHtmlFile() {
+  ensureUsersDb();
+  syncRegionsList();
+  const payload = Object.assign({}, cloneObj(appConfig), {
+    lockedMode: false,
+    exportedAt: Date.now()
+  });
+  const masterHtml = serializeCleanHtmlWithPayload(payload, false);
+  const blob = new Blob([masterHtml], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "GridAlert_Trader_Master_Salvato.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast("💾 File HTML Master salvato (con tutti i dati e Pannello Master attivo)!");
+}
+
+function downloadTeamHtmlFile() {
+  const payload = buildFilteredTeamPayload();
+  if (!payload) return;
+  const teamHtml = serializeCleanHtmlWithPayload(payload, true);
+  const regSlug = (payload.regions || ["TEAM"]).join("_");
+  const blob = new Blob([teamHtml], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "GridAlert_Trader_Team_" + regSlug + ".html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast("📦 File HTML Team scaricato (Pronto all'uso, senza Master)!");
+}
+
+function copyConfiguredLink() {
+  const payload = buildFilteredTeamPayload();
+  if (!payload) return;
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  const finalUrl = window.location.href.split("?")[0] + "?cfg=" + b64;
+  navigator.clipboard.writeText(finalUrl).then(() => showToast("Link team copiato per: " + payload.regions.join(", ") + " (Master nascosto)"));
+}
+
+function exportBackupJson() {
+  const blob = new Blob([JSON.stringify(appConfig, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "GridAlert_Trader_Master_Backup.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function handleImportBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (imported && imported.portfolio) {
+        imported.lockedMode = false;
+        appConfig = Object.assign({}, appConfig, imported);
+        syncRegionsList();
+        ensureUsersDb();
+        saveMasterState(true);
+        renderMasterUI();
+        onPlantChange();
+        showToast("Backup ripristinato con successo!");
+      } else {
+        showToast("❌ File backup non valido");
+      }
+    } catch (err) {
+      showToast("❌ Errore lettura file JSON");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3000);
+}
+</script>
+</body>
+</html>
