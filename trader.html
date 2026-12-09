@@ -400,7 +400,7 @@ const EMBEDDED_TEAM_CONFIG = {"authUser":"","brpYear":"2026","regions":[],"allow
 // FILE VERGINE: Zero impianti e zero contatti hardcodati
 const DEFAULT_PORTFOLIO = {};
 
-// Utente amministratore predefinito: jahangir / Admin2026! (SHA-256)
+// Utente amministratore predefinito:
 const DEFAULT_USERS_DB = {
   "jahangir": "c0b63e70a4a3f1a6b731100b913f7d82807a4950f491a77463e6592478c62f8b"
 };
@@ -523,14 +523,14 @@ async function verifyAppAccess() {
     return;
   }
 
-  if ((!window.crypto || !crypto.subtle) && u === "jahangir" && p === "Admin2026!") {
-    errEl.style.display = "none";
-    unlockAccessGate(u);
+if (!window.crypto || !crypto.subtle) {
+    errEl.style.display = "block";
+    document.getElementById("gatePassInput").value = "";
     return;
   }
 
   const hash = await sha256(u + ":" + p);
-  if (hash === appConfig.usersDb[u] || (u === "jahangir" && p === "Admin2026!" && appConfig.usersDb[u] === DEFAULT_USERS_DB["jahangir"])) {
+  if (hash === appConfig.usersDb[u]) {
     errEl.style.display = "none";
     unlockAccessGate(u);
   } else {
@@ -612,7 +612,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     unlockAccessGate(savedUser);
   } else if (urlUser && urlPass && appConfig.usersDb[urlUser]) {
     const h = await sha256(urlUser + ":" + urlPass);
-    if (h === appConfig.usersDb[urlUser] || (urlUser === "jahangir" && urlPass === "Admin2026!" && appConfig.usersDb[urlUser] === DEFAULT_USERS_DB["jahangir"])) {
+   if (h === appConfig.usersDb[urlUser]) {
       unlockAccessGate(urlUser);
     }
   }
